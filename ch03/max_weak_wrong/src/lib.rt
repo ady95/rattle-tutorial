@@ -1,0 +1,8 @@
+//! 약한 계약과 틀린 구현. 계약이 약해서 증명 검사를 통과한다.
+
+#[total]
+pub fn max(x: u8, y: u8) -> u8
+    ensures { x ≤ result × y ≤ result }
+{
+    255
+}

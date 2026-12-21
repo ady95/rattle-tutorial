@@ -5,7 +5,29 @@
 - 책: [https://wikidocs.net/book/22694](https://wikidocs.net/book/22694)
 - 기준: [anthropics/rattle](https://github.com/anthropics/rattle) 커밋 `3237c14` (2026-12-17)
 
-예제는 장별 폴더(`ch03/`, `ch04/` …)로 추가할 예정입니다. 각 예제에는 기준 커밋, 증명 포함 여부, 예상 출력을 함께 적습니다.
+## 사용 방법
+
+이 저장소를 Rattle 저장소 옆에 클론합니다. 위치가 다르면 `MODULE.bazel`의 `path`를 고칩니다. Rattle 컴파일러는 먼저 [공식 안내](https://github.com/anthropics/rattle/blob/main/rattle/README.md)대로 빌드해 두어야 합니다.
+
+```text
+~/rattle           # anthropics/rattle 클론, rattle/build/rattle 빌드 완료
+~/rattle-tutorial  # 이 저장소
+```
+
+```sh
+bazel build //ch03/max_weak    # 빌드하면 증명 검사까지 수행한다
+```
+
+## 예제 목록
+
+| 경로 | 내용 | 증명 검사 결과 |
+|---|---|---|
+| `ch03/max_weak` | 약한 계약(결과가 두 입력 이상) + 올바른 구현 | 통과 |
+| `ch03/max_weak_wrong` | 약한 계약 + 항상 255를 반환하는 구현 | 통과 (계약의 빈틈) |
+| `ch03/max_strong` | 강한 계약(결과가 둘 중 큰 값과 같음) + 올바른 구현 | 통과 |
+| `ch03/max_strong_wrong` | 강한 계약 + 항상 255를 반환하는 구현 | 실패 (반례 x = 0, y = 0) |
+
+결과는 기준 커밋에서 직접 실행해 확인한 것입니다. 예제는 장별 폴더로 계속 추가합니다.
 
 ## 주의
 
