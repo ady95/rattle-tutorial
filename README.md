@@ -22,6 +22,7 @@ bazel build //ch03/max_weak    # 빌드하면 증명 검사까지 수행한다
 
 | 경로 | 내용 | 결과 |
 |---|---|---|
+| `ch02/clamp` | Claude Code가 요구사항에서 생성한 크레이트 (02-4) | 통과 |
 | `ch03/hello` | Hello World (Rust 방언) | 통과, 실행 |
 | `ch03/basics` | 변수, 타입, 함수 (Rust 방언) | 통과, 실행 |
 | `ch03/overflow` | 넘칠 수 있는 덧셈, 증명 포함 빌드 | 실패 (오버플로 목표) |
@@ -33,10 +34,20 @@ bazel build //ch03/max_weak    # 빌드하면 증명 검사까지 수행한다
 | `ch03/max_strong_wrong` | 강한 계약 + 항상 255를 반환하는 구현 | 실패 (반례 x = 0, y = 0) |
 | `ch03/max_oneof` | 보완한 계약(두 입력 이상이고 둘 중 하나) + 올바른 구현 | 통과 |
 | `ch03/max_oneof_wrong` | 보완한 계약 + 항상 255를 반환하는 구현 | 실패 (반례 x = 0, y = 0) |
+| `ch06/clamp_buggy` | 승인된 계약 + 버그가 있는 구현. 자동 수정 실습의 출발점 | 실패 (목표 4개) |
 
 실패가 정상인 예제에는 `manual` 태그를 붙여 `bazel build //...`에서 빠지게 했습니다.
 
 결과는 기준 커밋에서 직접 실행해 확인한 것입니다. 예제는 장별 폴더로 계속 추가합니다.
+
+## Claude Code로 작업하기
+
+공식 Skill 두 개를 Rattle 저장소에서 복사해 둡니다. 작업 규칙은 이 저장소의 `CLAUDE.md`에 있습니다.
+
+```sh
+mkdir -p .claude/skills
+cp -r ../rattle/skills/rattle ../rattle/skills/antt .claude/skills/
+```
 
 ## 주의
 

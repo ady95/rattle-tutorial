@@ -1,0 +1,7 @@
+from Prim.Native.Nat use ℕ
+from native.Bool use ltb
+from std.Bool use cond
+
+-- x를 lo 이상 hi 이하로 자른 값. lo ≤ hi 일 때만 뜻이 있다.
+abbrev pub clamped : ℕ → ℕ → ℕ → ℕ
+clamped x lo hi = cond (ltb x lo) lo (cond (ltb hi x) hi x)

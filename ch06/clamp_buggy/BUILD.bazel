@@ -1,0 +1,7 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# 6장 실습의 출발점. 본문에 버그가 있어 증명 검사가 실패한다. 명세와 계약은 승인된 상태다.
+rattle_library(
+    name = "clamp_buggy",
+    tags = ["manual"],
+)

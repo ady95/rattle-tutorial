@@ -1,0 +1,22 @@
+//! x를 lo 이상 hi 이하 범위로 제한한다.
+//!
+//! lo가 hi보다 큰 호출은 사전조건으로 막는다. 그런 호출에 돌려줄 올바른 값이
+//! 없으므로, 책임을 호출자에게 넘긴다.
+
+#[total]
+pub fn clamp(x: u8, lo: u8, hi: u8) -> u8
+    requires { lo ≤ hi }
+    ensures spec { result ≡ specs.clamped x lo hi }
+    ensures range { lo ≤ result × result ≤ hi }
+    ensures below { x < lo → result ≡ lo }
+    ensures above { hi < x → result ≡ hi }
+    ensures inside { lo ≤ x → x ≤ hi → result ≡ x }
+{
+    if x < lo {
+        lo
+    } else if hi < x {
+        hi
+    } else {
+        x
+    }
+}
