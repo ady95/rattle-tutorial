@@ -1,0 +1,9 @@
+//! 보완한 계약과 틀린 구현. 증명 검사가 실패해야 한다.
+
+#[total]
+pub fn max(x: u8, y: u8) -> u8
+    ensures bound { x ≤ result × y ≤ result }
+    ensures one_of { (result ≡ x) ⊎ (result ≡ y) }
+{
+    255
+}

@@ -1,0 +1,9 @@
+fn add(a: u8, b: u8) -> u8 {
+    a + b
+}
+
+#[unconfined]
+fn main() {
+    let sum = add(200, 100);
+    println!("200 + 100 = {}", sum);
+}

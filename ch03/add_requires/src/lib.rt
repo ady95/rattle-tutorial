@@ -1,0 +1,9 @@
+//! 사전조건으로 오버플로를 호출자의 책임으로 넘긴다.
+
+#[total]
+pub fn add(a: u8, b: u8) -> u8
+    requires { a + b < 256 }
+    ensures { result ≡ a + b }
+{
+    a + b
+}

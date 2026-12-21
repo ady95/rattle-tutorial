@@ -1,0 +1,17 @@
+#![dialect(Rust)]
+
+/// 세율(퍼센트)을 적용한 금액을 돌려준다.
+fn add_tax(price: u32, rate_percent: u32) -> u32 {
+    price + price * rate_percent / 100
+}
+
+fn main() {
+    let price: u32 = 30000;
+    let is_member = true;
+    let mut total = add_tax(price, 10);
+    if is_member {
+        total -= 1000;
+    }
+    let label = "total";
+    println!("{label}: {total}");
+}

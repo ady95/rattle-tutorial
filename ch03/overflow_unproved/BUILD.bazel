@@ -1,0 +1,7 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "overflow_unproved",
+    proved = False,  # 증명을 건너뛴다. 이 빌드에는 아무 보장이 없다.
+    deps = ["@rattle//library/std"],
+)
