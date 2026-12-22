@@ -1,0 +1,27 @@
+from Prim.Native.Nat use ℕ, ◌+◌, ◌≤◌
+from native.Bool use leb
+from std.Bool use cond
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Path use refl, ◌≡◌
+
+-- 1. 계산으로 끝나는 증명
+two_plus_three : 2 + 3 ≡ 5
+two_plus_three = refl
+
+-- 2. 정의와, 그 정의에 대한 정리
+larger : ℕ → ℕ → ℕ
+larger a b = cond (leb a b) b a
+
+larger_is_bound : (a b : ℕ) → (a ≤ larger a b) × (b ≤ larger a b)
+unfolding larger
+larger_is_bound a b = grind
+
+-- 3. 리스트의 합과 귀납법
+total : List ℕ → ℕ
+total [] = 0
+total (x ∷ rest) = x + total rest
+
+total_append : (xs ys : List ℕ) → total (xs ++ ys) ≡ total xs + total ys
+unfolding total
+total_append [] ys = grind
+total_append (x ∷ xs) ys = grind (total_append xs ys)

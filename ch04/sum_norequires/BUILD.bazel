@@ -1,0 +1,7 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "sum_norequires",
+    tags = ["manual"],  # 증명 검사가 실패하는 것이 정상이다.
+    deps = ["@rattle//library/std"],
+)

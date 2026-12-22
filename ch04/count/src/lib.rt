@@ -1,0 +1,10 @@
+#[total]
+pub fn count_up(n: u32) -> u32
+    ensures { result ≡ n }
+{
+    let mut i = 0;
+    while i < n {
+        i += 1;
+    }
+    i
+}

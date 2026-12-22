@@ -1,0 +1,10 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.count_nomeasure.crate.given use count_up-given
+from RattleGenerated.Prelude use ◌-◌, ◌≤◌
+
+abbrev pub count_up {𝓁} : count_up-given {𝓁, _}
+count_up = record {
+  loop-i = λ now. now.i ≤ now.n;
+}

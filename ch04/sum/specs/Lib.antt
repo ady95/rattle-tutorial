@@ -1,0 +1,6 @@
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use List, [], ℕ, ◌+◌, ◌∷◌
+
+abbrev pub total : List ℕ → ℕ
+total [] = 0
+total (x ∷ rest) = x + total rest

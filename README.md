@@ -34,6 +34,17 @@ bazel build //ch03/max_weak    # 빌드하면 증명 검사까지 수행한다
 | `ch03/max_strong_wrong` | 강한 계약 + 항상 255를 반환하는 구현 | 실패 (반례 x = 0, y = 0) |
 | `ch03/max_oneof` | 보완한 계약(두 입력 이상이고 둘 중 하나) + 올바른 구현 | 통과 |
 | `ch03/max_oneof_wrong` | 보완한 계약 + 항상 255를 반환하는 구현 | 실패 (반례 x = 0, y = 0) |
+| `ch04/antt_intro` | AnTT 단독 프로젝트: 정의, 정리, 귀납법 (04-3). `antt check src`로 검사 | 5개 선언 통과 |
+| `ch04/caller` | 사전조건을 어기는 호출 (04-1) | 실패 (clamp-requires) |
+| `ch04/percent` | 불변조건을 가진 타입 (04-2) | 통과 |
+| `ch04/count` | while 반복문: 불변조건과 측도 (04-4) | 통과 |
+| `ch04/count_nomeasure` | 측도 없음 | 실패 (측도 누락) |
+| `ch04/count_partial` | total 표시 없음, 측도 없음 | 통과 (부분 정확성) |
+| `ch04/sum` | 배열 합계: 불변조건 포함 완성본 (04-5) | 통과 |
+| `ch04/sum_noinv` | 불변조건 없음 | 실패 (overflow, returns) |
+| `ch04/sum_wrong` | 누적값을 1에서 시작 | 실패 (loop-x-init) |
+| `ch04/sum_norequires` | 사전조건 없음 | 실패 (overflow) |
+| `ch04/sum_weakinv` | 약한 불변조건 | 실패 (overflow, preserved, returns) |
 | `ch06/clamp_buggy` | 승인된 계약 + 버그가 있는 구현. 자동 수정 실습의 출발점 | 실패 (목표 4개) |
 
 실패가 정상인 예제에는 `manual` 태그를 붙여 `bazel build //...`에서 빠지게 했습니다.

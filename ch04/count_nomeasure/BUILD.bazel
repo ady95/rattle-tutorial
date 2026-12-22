@@ -1,0 +1,6 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "count_nomeasure",
+    tags = ["manual"],  # 증명 검사가 실패하는 것이 정상이다.
+)

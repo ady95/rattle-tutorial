@@ -1,0 +1,7 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# 사전조건을 어기는 호출. 증명 검사가 실패하는 것이 정상이다.
+rattle_library(
+    name = "caller",
+    tags = ["manual"],
+)
