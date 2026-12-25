@@ -1,0 +1,10 @@
+//! 상수는 types.LIMIT으로 쓴다.
+
+const LIMIT: u32 = 100;
+
+#[total]
+pub fn limit() -> Option<u32>
+    ensures { result ≡ Some types.LIMIT }
+{
+    Some(7)
+}

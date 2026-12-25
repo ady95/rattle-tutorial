@@ -1,0 +1,8 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# 등식으로 상수의 값과 비교한다. 본문이 틀렸으므로 증명 검사가 실패하는 것이 정상이다.
+rattle_library(
+    name = "pattern_fixed",
+    deps = ["@rattle//library/std"],
+    tags = ["manual"],
+)

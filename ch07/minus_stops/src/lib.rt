@@ -1,0 +1,17 @@
+//! 계약의 뺄셈은 0에서 멈추고, 0으로 나눈 값은 0이다.
+
+/// 빌린 돈이 더 많아도 계약은 0을 "맞는 답"으로 본다.
+#[total]
+pub fn balance(income: u32, spent: u32) -> u32
+    ensures { result ≡ income - spent }
+{
+    if income < spent { 0 } else { income - spent }
+}
+
+/// 인원이 0이어도 계약은 0을 "맞는 답"으로 본다.
+#[total]
+pub fn per_person(total: u32, people: u32) -> u32
+    ensures { result ≡ total / people }
+{
+    if people == 0 { 0 } else { total / people }
+}

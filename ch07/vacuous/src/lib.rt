@@ -1,0 +1,9 @@
+//! 만족할 수 없는 사전조건 아래에서는 무엇이든 증명된다.
+
+#[total]
+pub fn answer(x: u32) -> u32
+    requires { (10 < x) × (x < 5) }
+    ensures { result ≡ 42 }
+{
+    0
+}

@@ -1,0 +1,6 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "minus_stops",
+    deps = ["@rattle//library/std"],
+)

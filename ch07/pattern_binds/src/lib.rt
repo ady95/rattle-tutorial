@@ -1,0 +1,11 @@
+//! 패턴 안의 상수 이름은 상수가 아니라 새 변수다.
+
+const LIMIT: u32 = 100;
+
+/// "LIMIT을 돌려준다"처럼 보이지만, 어떤 Some이든 통과한다.
+#[total]
+pub fn limit() -> Option<u32>
+    ensures { elim result [ Some LIMIT ↦ ⊤ | None ↦ ⊥ ] }
+{
+    Some(7)
+}

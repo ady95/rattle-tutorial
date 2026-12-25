@@ -1,0 +1,14 @@
+#![targets("x86_64-linux")]
+
+//! 메모리가 모자라 중단되는 실행은 계약을 어긴 것으로 치지 않는다.
+
+/// 42를 돌려준다고 약속하지만, 언제나 결과를 내기 전에 중단된다.
+#[total]
+pub fn answer() -> u32
+    ensures { result ≡ 42 }
+{
+    let mut all = std::vec::from_elem(0u8, !0);
+    all.push(0);
+    let _count = all.len();
+    0
+}
