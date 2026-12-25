@@ -2,3 +2,6 @@
 /MODULE.bazel.lock
 # 공식 Skill은 Rattle 저장소에서 복사해 쓴다 (README 참고)
 /.claude/skills/
+
+__pycache__/
+.hypothesis/
