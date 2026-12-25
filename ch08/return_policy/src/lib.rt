@@ -1,0 +1,88 @@
+//! 가상 서점의 반품 접수 판정. 조항 번호는 08-2의 규정과 결정 사항을 가리킨다.
+
+#[derive(Clone, Copy)]
+pub enum Item {
+    Paper,
+    Ebook { downloaded: bool },
+}
+
+#[derive(Clone, Copy)]
+pub enum Reason {
+    AlreadyReturned,
+    NotDelivered,
+    Downloaded,
+    TooLate,
+}
+
+/// 접수하면 고객이 낼 반품 배송비를, 거절하면 이유를 담는다.
+#[derive(Clone, Copy)]
+pub enum Decision {
+    Accept { fee: u32 },
+    Reject { reason: Reason },
+}
+
+/// days는 배송 완료 뒤 지난 날수. 배송 완료일 당일은 0, 배송 전이면 None이다.
+#[total]
+pub fn decide(item: Item, defective: bool, days: Option<u32>, returned: bool) -> Decision
+    // 제5조
+    ensures already_returned {
+        returned ≡ true → result ≡ types.Reject types.AlreadyReturned
+    }
+    // 결정 1: 배송 전에는 반품이 아니라 주문 취소로 처리한다.
+    ensures not_delivered {
+        returned ≡ false → days ≡ None → result ≡ types.Reject types.NotDelivered
+    }
+    // 제3조, 결정 2: 하자가 없을 때만 적용한다.
+    ensures downloaded {
+        (n : ℕ) → returned ≡ false → days ≡ Some n → defective ≡ false → item ≡ types.Ebook true
+            → result ≡ types.Reject types.Downloaded
+    }
+    // 제2조, 제4조 뒷부분
+    ensures defective {
+        (n : ℕ) → returned ≡ false → days ≡ Some n → defective ≡ true
+            → (n ≤ 30 → result ≡ types.Accept 0) × (30 < n → result ≡ types.Reject types.TooLate)
+    }
+    // 제1조, 제4조 앞부분
+    ensures paper {
+        (n : ℕ) → returned ≡ false → days ≡ Some n → defective ≡ false → item ≡ types.Paper
+            → (n ≤ 7 → result ≡ types.Accept 3000) × (7 < n → result ≡ types.Reject types.TooLate)
+    }
+    // 제1조, 결정 3: 전자책은 돌려보낼 물건이 없으므로 배송비도 없다.
+    ensures ebook {
+        (n : ℕ) → returned ≡ false → days ≡ Some n → defective ≡ false → item ≡ types.Ebook false
+            → (n ≤ 7 → result ≡ types.Accept 0) × (7 < n → result ≡ types.Reject types.TooLate)
+    }
+{
+    if returned {
+        return Decision::Reject { reason: Reason::AlreadyReturned };
+    }
+    let Some(days) = days else {
+        return Decision::Reject { reason: Reason::NotDelivered };
+    };
+    let (limit, fee) = match item {
+        _ if defective => (30, 0),
+        Item::Paper => (7, 3000),
+        Item::Ebook { downloaded: false } => (7, 0),
+        Item::Ebook { downloaded: true } => {
+            return Decision::Reject { reason: Reason::Downloaded };
+        }
+    };
+    if days <= limit {
+        Decision::Accept { fee }
+    } else {
+        Decision::Reject { reason: Reason::TooLate }
+    }
+}
+
+/// 계약이 모든 입력의 답을 하나로 정한다는 확인. 두 번 물어도 답이 같다.
+#[total]
+pub fn ask_twice(
+    item: Item,
+    defective: bool,
+    days: Option<u32>,
+    returned: bool,
+) -> (Decision, Decision)
+    ensures { result.0 ≡ result.1 }
+{
+    (decide(item, defective, days, returned), decide(item, defective, days, returned))
+}

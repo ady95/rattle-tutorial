@@ -1,0 +1,145 @@
+//! 사내 장비 대여 신청 판정. 가상의 규정이다.
+//! "규정 N"은 ch08/ontology/lending_rules.md, "온톨로지"는 ch08/ontology/lending.ttl,
+//! "결정 N"은 아래 목록을 가리킨다.
+//!
+//! 결정 1: 한 번에 한 대를 신청한다. 한도는 지금 빌려 쓰는 대수에 이번 한 대를 더한 합계다.
+//! 결정 2: 보안 교육은 이수일을 0일로 세어 364일까지 유효하다.
+//! 결정 3: 보관 중인 장비만 빌릴 수 있다.
+//! 결정 4: 대여자는 직원과 협력사 인력뿐이다.
+//! 결정 5: 모든 조건을 지키면 반드시 승인한다.
+//! 결정 6: 거절 이유는 하나다. 장비 상태, 연체, 보안 자격, 대수 한도 순으로 판정한다.
+//! 결정 7: 대여 대수와 연체 여부는 이미 계산된 값을 받는다.
+
+#[derive(Clone, Copy)]
+pub enum Borrower {
+    Employee,
+    Partner,
+}
+
+#[derive(Clone, Copy)]
+pub enum Status {
+    Stored,
+    OnLoan,
+    InRepair,
+}
+
+#[derive(Clone, Copy)]
+pub enum Reason {
+    Unavailable,
+    Overdue,
+    NotQualified,
+    OverLimit,
+}
+
+#[derive(Clone, Copy)]
+pub enum Decision {
+    Approve,
+    Reject { reason: Reason },
+}
+
+/// secure는 보안 장비인지, overdue는 신청자에게 연체 중인 장비가 있는지를 뜻한다.
+/// trained_days는 가장 최근 보안 교육 이수일부터 지난 날수다.
+/// 이수일 당일은 0, 이수한 적이 없으면 None이다.
+/// held는 신청자가 지금 빌려 쓰는 대수이고, 이번에 신청한 한 대는 넣지 않는다.
+#[total]
+pub fn decide(
+    borrower: Borrower,
+    status: Status,
+    secure: bool,
+    overdue: bool,
+    trained_days: Option<u32>,
+    held: u32,
+) -> Decision
+    // 결정 3, 6: 보관 중이 아니면 다른 조건과 상관없이 장비 상태로 거절한다.
+    ensures unavailable {
+        (status ≡ types.Stored → ⊥) → result ≡ types.Reject types.Unavailable
+    }
+    // 규정 3, 결정 6
+    ensures has_overdue {
+        status ≡ types.Stored → overdue ≡ true → result ≡ types.Reject types.Overdue
+    }
+    // 규정 2: 협력사 인력은 교육 이수와 상관없이 보안 장비를 빌릴 수 없다.
+    ensures partner_secure {
+        status ≡ types.Stored → overdue ≡ false → secure ≡ true → borrower ≡ types.Partner
+            → result ≡ types.Reject types.NotQualified
+    }
+    // 규정 2: 교육을 이수한 적이 없는 직원
+    ensures untrained {
+        status ≡ types.Stored → overdue ≡ false → secure ≡ true → borrower ≡ types.Employee
+            → trained_days ≡ None → result ≡ types.Reject types.NotQualified
+    }
+    // 규정 2, 결정 2: 교육 유효기간이 지난 직원
+    ensures expired {
+        (n : ℕ) → status ≡ types.Stored → overdue ≡ false → secure ≡ true
+            → borrower ≡ types.Employee → trained_days ≡ Some n → 364 < n
+            → result ≡ types.Reject types.NotQualified
+    }
+    // 규정 1, 결정 1, 5: 직원, 일반 장비
+    ensures employee_general {
+        status ≡ types.Stored → overdue ≡ false → secure ≡ false → borrower ≡ types.Employee
+            → (held + 1 ≤ 3 → result ≡ types.Approve)
+                × (3 < held + 1 → result ≡ types.Reject types.OverLimit)
+    }
+    // 규정 1, 2, 결정 1, 2, 5: 교육이 유효한 직원, 보안 장비
+    ensures employee_secure {
+        (n : ℕ) → status ≡ types.Stored → overdue ≡ false → secure ≡ true
+            → borrower ≡ types.Employee → trained_days ≡ Some n → n ≤ 364
+            → (held + 1 ≤ 3 → result ≡ types.Approve)
+                × (3 < held + 1 → result ≡ types.Reject types.OverLimit)
+    }
+    // 규정 1, 결정 1, 5: 협력사 인력, 일반 장비
+    ensures partner_general {
+        status ≡ types.Stored → overdue ≡ false → secure ≡ false → borrower ≡ types.Partner
+            → (held + 1 ≤ 1 → result ≡ types.Approve)
+                × (1 < held + 1 → result ≡ types.Reject types.OverLimit)
+    }
+{
+    // 결정 6: 장비 상태, 연체, 보안 자격, 대수 한도 순으로 판정한다.
+    match status {
+        Status::Stored => {}
+        Status::OnLoan => return Decision::Reject { reason: Reason::Unavailable },
+        Status::InRepair => return Decision::Reject { reason: Reason::Unavailable },
+    }
+    if overdue {
+        return Decision::Reject { reason: Reason::Overdue };
+    }
+    if secure {
+        let qualified = match borrower {
+            Borrower::Partner => false,
+            Borrower::Employee => match trained_days {
+                None => false,
+                Some(days) => days <= 364,
+            },
+        };
+        if !qualified {
+            return Decision::Reject { reason: Reason::NotQualified };
+        }
+    }
+    let limit: u32 = match borrower {
+        Borrower::Employee => 3,
+        Borrower::Partner => 1,
+    };
+    if held < limit {
+        Decision::Approve
+    } else {
+        Decision::Reject { reason: Reason::OverLimit }
+    }
+}
+
+/// 계약이 모든 입력의 답을 하나로 정한다는 확인. 두 번 물어도 답이 같다.
+#[total]
+pub fn ask_twice(
+    borrower: Borrower,
+    status: Status,
+    secure: bool,
+    overdue: bool,
+    trained_days: Option<u32>,
+    held: u32,
+) -> (Decision, Decision)
+    ensures { result.0 ≡ result.1 }
+{
+    (
+        decide(borrower, status, secure, overdue, trained_days, held),
+        decide(borrower, status, secure, overdue, trained_days, held),
+    )
+}

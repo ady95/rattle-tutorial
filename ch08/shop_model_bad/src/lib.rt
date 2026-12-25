@@ -1,0 +1,15 @@
+//! shop_model에서 배송 확인을 뺀 것.
+
+#[derive(Drop)]
+pub struct Order {
+    days: Option<u32>,
+    returned: bool,
+    ghost returned_after_delivery: { returned ≡ true → days ≡ None → ⊥ },
+}
+
+impl Order {
+    #[total]
+    pub fn finish_return(&mut self) {
+        self.returned = true;
+    }
+}

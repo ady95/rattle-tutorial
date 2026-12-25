@@ -1,0 +1,8 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# 배송 여부를 확인하지 않고 반품을 완료한다. 증명 검사가 실패하는 것이 정상이다.
+rattle_library(
+    name = "shop_model_bad",
+    deps = ["@rattle//library/std"],
+    tags = ["manual"],
+)

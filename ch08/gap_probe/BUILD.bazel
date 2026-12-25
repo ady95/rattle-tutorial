@@ -1,0 +1,8 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# 계약이 정하지 않은 입력이 있다. 증명 검사가 실패하는 것이 정상이다.
+rattle_library(
+    name = "gap_probe",
+    deps = ["@rattle//library/std"],
+    tags = ["manual"],
+)

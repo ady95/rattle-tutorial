@@ -1,0 +1,39 @@
+//! 온톨로지의 개념을 타입으로 옮긴다. 가상의 온라인 서점이다.
+
+/// 상품은 종이책이거나 전자책이다. 둘 다일 수도, 둘 다 아닐 수도 없다.
+/// 내려받았는지는 전자책에만 있는 성질이다.
+#[derive(Clone, Copy)]
+pub enum Item {
+    Paper,
+    Ebook { downloaded: bool },
+}
+
+/// 배송 완료 뒤 지난 날수. 아직 배송되지 않았으면 None이다.
+#[derive(Drop)]
+pub struct Order {
+    item: Item,
+    days: Option<u32>,
+    returned: bool,
+    // 공리: 반품된 주문은 배송된 주문이다.
+    ghost returned_after_delivery: { returned ≡ true → days ≡ None → ⊥ },
+}
+
+impl Order {
+    /// 갓 들어온 주문.
+    #[total]
+    pub fn new(item: Item) -> Order {
+        Order { item, days: None, returned: false }
+    }
+
+    /// 반품을 완료한다. 배송되지 않은 주문이면 아무 일도 하지 않고 false를 돌려준다.
+    #[total]
+    pub fn finish_return(&mut self) -> bool
+        ensures { result ≡ true → self.new.returned ≡ true }
+    {
+        if self.days.is_none() {
+            return false;
+        }
+        self.returned = true;
+        true
+    }
+}

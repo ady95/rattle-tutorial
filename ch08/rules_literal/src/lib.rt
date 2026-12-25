@@ -1,0 +1,24 @@
+//! 반품 규정을 문장 그대로 옮긴 계약. 조항끼리 충돌한다.
+
+#[derive(Clone, Copy)]
+pub enum Item {
+    Paper,
+    Ebook { downloaded: bool },
+}
+
+/// 반품을 받으면 true.
+#[total]
+pub fn accepts(item: Item, defective: bool, days: u32, returned: bool) -> bool
+    ensures article1 { days ≤ 7 → result ≡ true }
+    ensures article2 { defective ≡ true → days ≤ 30 → result ≡ true }
+    ensures article3 { item ≡ types.Ebook true → result ≡ false }
+    ensures article5 { returned ≡ true → result ≡ false }
+{
+    if returned {
+        return false;
+    }
+    if let Item::Ebook { downloaded: true } = item {
+        return false;
+    }
+    days <= if defective { 30 } else { 7 }
+}

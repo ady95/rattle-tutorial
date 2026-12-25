@@ -1,0 +1,39 @@
+@prefix : <http://example.org/lending#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# 사람
+:Borrower a owl:Class ; rdfs:label "대여자"@ko .
+:Employee a owl:Class ; rdfs:label "직원"@ko ; rdfs:subClassOf :Borrower .
+:Partner a owl:Class ; rdfs:label "협력사 인력"@ko ; rdfs:subClassOf :Borrower ;
+    owl:disjointWith :Employee .
+:trainedOn a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:label "보안 교육 이수일"@ko ;
+    rdfs:domain :Borrower ; rdfs:range xsd:date ;
+    rdfs:comment "가장 최근에 이수한 날. 이수일부터 365일 동안 유효하다."@ko .
+
+# 장비
+:Equipment a owl:Class ; rdfs:label "장비"@ko .
+:SecureEquipment a owl:Class ; rdfs:label "보안 장비"@ko ; rdfs:subClassOf :Equipment .
+:status a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:label "장비 상태"@ko ;
+    rdfs:domain :Equipment ; rdfs:comment "보관 중, 대여 중, 수리 중 가운데 하나다."@ko .
+
+# 대여
+:Loan a owl:Class ; rdfs:label "대여"@ko .
+:borrower a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:label "빌린 사람"@ko ;
+    rdfs:domain :Loan ; rdfs:range :Borrower .
+:item a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:label "빌린 장비"@ko ;
+    rdfs:domain :Loan ; rdfs:range :Equipment .
+:dueOn a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:label "반납 예정일"@ko ;
+    rdfs:domain :Loan ; rdfs:range xsd:date .
+:returnedOn a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:label "반납일"@ko ;
+    rdfs:domain :Loan ; rdfs:range xsd:date ; rdfs:comment "없으면 아직 빌려 쓰는 중이다."@ko .
+:OverdueLoan a owl:Class ; rdfs:label "연체"@ko ; rdfs:subClassOf :Loan ;
+    rdfs:comment "반납하지 않았고 반납 예정일이 지난 대여."@ko .
+
+# 데이터 검사
+:LoanShape a sh:NodeShape ; sh:targetClass :Loan ;
+    sh:property [ sh:path :borrower ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path :item ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path :dueOn ; sh:minCount 1 ; sh:maxCount 1 ] .

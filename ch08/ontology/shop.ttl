@@ -1,0 +1,21 @@
+@prefix : <http://example.org/shop#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+:Order a owl:Class ; rdfs:label "주문"@ko .
+:Customer a owl:Class ; rdfs:label "고객"@ko .
+:Product a owl:Class ; rdfs:label "상품"@ko .
+:PaperBook a owl:Class ; rdfs:label "종이책"@ko ; rdfs:subClassOf :Product .
+:Ebook a owl:Class ; rdfs:label "전자책"@ko ; rdfs:subClassOf :Product ;
+    owl:disjointWith :PaperBook .
+
+:orderedBy a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:label "주문자"@ko ;
+    rdfs:domain :Order ; rdfs:range :Customer .
+:contains a owl:ObjectProperty, owl:FunctionalProperty ; rdfs:label "담은 상품"@ko ;
+    rdfs:domain :Order ; rdfs:range :Product .
+:deliveredOn a owl:DatatypeProperty, owl:FunctionalProperty ; rdfs:label "배송 완료일"@ko ;
+    rdfs:domain :Order ; rdfs:range xsd:date .
+
+:Order rdfs:subClassOf
+    [ a owl:Restriction ; owl:onProperty :orderedBy ; owl:someValuesFrom :Customer ] .

@@ -1,0 +1,43 @@
+//! 충돌을 없앤 계약. 그런데 서로 다르게 판정하는 두 구현이 모두 통과한다.
+
+#[derive(Clone, Copy)]
+pub enum Item {
+    Paper,
+    Ebook { downloaded: bool },
+}
+
+/// 기간이 지나면 거절한다.
+#[total]
+pub fn strict(item: Item, defective: bool, days: u32, returned: bool) -> bool
+    ensures article1 {
+        returned ≡ false → (item ≡ types.Ebook true → ⊥) → days ≤ 7 → result ≡ true
+    }
+    ensures article2 {
+        returned ≡ false → defective ≡ true → days ≤ 30 → result ≡ true
+    }
+    ensures article3 {
+        defective ≡ false → item ≡ types.Ebook true → result ≡ false
+    }
+    ensures article5 { returned ≡ true → result ≡ false }
+{
+    let is_opened = matches!(item, Item::Ebook { downloaded: true });
+    !returned && (defective || !is_opened) && days <= if defective { 30 } else { 7 }
+}
+
+/// 기간이 지나도 받는다.
+#[total]
+pub fn lenient(item: Item, defective: bool, days: u32, returned: bool) -> bool
+    ensures article1 {
+        returned ≡ false → (item ≡ types.Ebook true → ⊥) → days ≤ 7 → result ≡ true
+    }
+    ensures article2 {
+        returned ≡ false → defective ≡ true → days ≤ 30 → result ≡ true
+    }
+    ensures article3 {
+        defective ≡ false → item ≡ types.Ebook true → result ≡ false
+    }
+    ensures article5 { returned ≡ true → result ≡ false }
+{
+    let is_opened = matches!(item, Item::Ebook { downloaded: true });
+    !returned && (defective || !is_opened)
+}

@@ -1,0 +1,7 @@
+@prefix : <http://example.org/shop#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+:OrderShape a sh:NodeShape ; sh:targetClass :Order ;
+    sh:property [ sh:path :orderedBy ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path :contains ; sh:minCount 1 ; sh:maxCount 1 ] .
