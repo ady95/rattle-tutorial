@@ -1,0 +1,15 @@
+//! 1부터 n까지의 합을 구한다.
+
+#[total]
+pub fn series(n: u32) -> u64
+    requires { n ≤ 1000000 }
+    ensures { result ≡ specs.series n }
+{
+    let mut total: u64 = 0;
+    let mut i: u32 = 0;
+    while i < n {
+        i += 1;
+        total += i as u64;
+    }
+    total
+}

@@ -1,0 +1,6 @@
+from Prim.Native.Nat use ℕ, suc, zero, ◌+◌
+
+-- 1부터 n까지의 합
+abbrev pub series : ℕ → ℕ
+series zero = 0
+series (suc n) = suc n + series n

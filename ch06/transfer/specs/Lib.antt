@@ -1,0 +1,5 @@
+from Prim.Native.Nat use ℕ
+
+-- 모든 계좌에 공통인 잔액 상한 (원). 이 값까지는 허용한다.
+abbrev pub max_balance : ℕ
+max_balance = 1000000

@@ -1,0 +1,8 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# done 절과 limit 절이 서로 모순이라 어떤 본문도 통과할 수 없다. 실패하는 것이 정상이다.
+rattle_library(
+    name = "transfer_conflict",
+    deps = ["@rattle//library/std"],
+    tags = ["manual"],
+)

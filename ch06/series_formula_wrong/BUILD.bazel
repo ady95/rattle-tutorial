@@ -1,0 +1,8 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# 공식이 틀렸다. 증명 검사가 실패하는 것이 정상이다.
+rattle_library(
+    name = "series_formula_wrong",
+    deps = ["@rattle//library/std"],
+    tags = ["manual"],
+)

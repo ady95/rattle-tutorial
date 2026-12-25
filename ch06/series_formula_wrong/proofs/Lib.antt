@@ -1,0 +1,17 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.series_formula_wrong.crate.needs use series-returns-goal
+from Rattle.series_formula_wrong.specs use series as series_spec
+from RattleGenerated.Prelude use ℕ, ◌+◌, ◌*◌, ◌≡◌, refl
+from Prim.Native.Nat use suc, zero
+
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+
+-- 가우스 공식. 나눗셈을 피하려고 양변에 2를 곱한 꼴로 둔다.
+pub series-double : (n : ℕ) → series_spec n * 2 ≡ n * (n + 1)
+series-double zero = refl
+series-double (suc n) = omega (series-double n)
+
+pub series-returns {𝓁} : series-returns-goal {𝓁}
+series-returns known = grind(series-double known.args.n, known.m.is)

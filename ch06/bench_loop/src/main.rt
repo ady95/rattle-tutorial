@@ -1,0 +1,12 @@
+#![dialect(Rust)]
+#![targets("x86_64-linux")]
+
+fn main() {
+    let mut sum: u64 = 0;
+    let mut round: u32 = 0;
+    while round < 2000 {
+        sum += series_loop::series(1000000 - round);
+        round += 1;
+    }
+    println!("{sum}");
+}

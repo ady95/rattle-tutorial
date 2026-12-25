@@ -1,0 +1,50 @@
+//! 계좌이체. 정책은 교육용 가정이다.
+
+#[derive(Drop)]
+pub enum TransferError {
+    ZeroAmount,
+    InsufficientFunds,
+    OverLimit,
+}
+
+/// 성공하면 `(새 출금 잔액, 새 입금 잔액)`을 돌려준다.
+#[total]
+pub fn transfer(source: u32, target: u32, amount: u32) -> Result<(u32, u32), TransferError>
+    // 두 계좌 모두 이미 한도를 지키고 있다.
+    requires { (source ≤ specs.max_balance) × (target ≤ specs.max_balance) }
+    // 거절: 금액 0, 잔액 부족, 한도 초과 순으로 판정한다.
+    ensures zero_amount {
+        amount ≡ 0 → result ≡ Err types.ZeroAmount
+    }
+    ensures insufficient {
+        0 < amount → source < amount → result ≡ Err types.InsufficientFunds
+    }
+    ensures over_limit {
+        0 < amount → amount ≤ source → specs.max_balance < target + amount
+            → result ≡ Err types.OverLimit
+    }
+    // 성공: 위 세 경우가 아니면 반드시 이체한다.
+    ensures success {
+        0 < amount → amount ≤ source → target + amount ≤ specs.max_balance
+            → result ≡ Ok (source - amount, target + amount)
+    }
+    // 성공한 결과가 지키는 성질.
+    ensures total_preserved {
+        (s : ℕ) → (t : ℕ) → result ≡ Ok (s, t) → s + t ≡ source + target
+    }
+    ensures within_limit {
+        (s : ℕ) → (t : ℕ) → result ≡ Ok (s, t)
+            → (t ≤ specs.max_balance) × (source ≤ specs.max_balance → s ≤ specs.max_balance)
+    }
+{
+    if amount == 0 {
+        Err(TransferError::ZeroAmount)
+    } else if source < amount {
+        Err(TransferError::InsufficientFunds)
+    } else if target + amount > 1_000_000 {
+        // 1_000_000은 specs.max_balance와 같은 값이다.
+        Err(TransferError::OverLimit)
+    } else {
+        Ok((source - amount, target + amount))
+    }
+}

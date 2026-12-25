@@ -71,11 +71,26 @@ bazel build //ch03/max_weak    # 빌드하면 증명 검사까지 수행한다
 | `ch05/search_linear_unsorted` | 정렬 전제를 뺀 순차 탐색 | 통과 |
 | `ch05/search_binary_unsorted` | 정렬 전제를 뺀 이진 탐색 | 실패 (preserved) |
 | `ch05/search_demo` | 중복 원소에서 두 구현 비교. main은 증명을 건너뜀 | 실행 |
+| `ch06/series_loop` | 1부터 n까지의 합: 반복문 (06-2) | 통과 |
+| `ch06/series_formula` | 같은 계약, 공식으로 최적화. Claude Code가 작성 | 통과 |
+| `ch06/series_formula_wrong` | 틀린 공식 | 실패 (반례 n = 2) |
+| `ch06/bench_loop`, `ch06/bench_formula` | 두 구현의 실행 시간 비교. main은 증명을 건너뜀 | 실행 |
+| `ch06/transfer_conflict` | 두 절이 서로 모순인 계약 (06-4) | 실패 (어떤 본문도 불가) |
+| `ch06/transfer` | 계좌이체: 요구사항에서 시작한 워크플로의 결과 (06-6) | 통과 |
 | `ch06/clamp_buggy` | 승인된 계약 + 버그가 있는 구현. 자동 수정 실습의 출발점 | 실패 (목표 4개) |
 
 실패가 정상인 예제에는 `manual` 태그를 붙여 `bazel build //...`에서 빠지게 했습니다.
 
 결과는 기준 커밋에서 직접 실행해 확인한 것입니다. 예제는 장별 폴더로 계속 추가합니다.
+
+## 명세 잠금 도구
+
+`tools/spec_lock.py`는 승인된 명세(specs, 계약, 타입, 빌드 설정)가 바뀌었는지 대조합니다. 함수 본문과 증명은 대상이 아닙니다.
+
+```sh
+python3 tools/spec_lock.py lock  ch06/transfer    # 승인할 때 사람이 실행
+python3 tools/spec_lock.py check ch06/transfer    # 바뀌었으면 종료 코드 1
+```
 
 ## Claude Code로 작업하기
 

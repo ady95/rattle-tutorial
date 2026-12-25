@@ -1,0 +1,12 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.series_loop.crate.given use series-given
+from Rattle.series_loop.specs use series as series_spec
+from RattleGenerated.Prelude use ℕ, ◌-◌, ◌*◌, ◌≡◌, ◌≤◌
+
+abbrev pub series {𝓁} : series-given {𝓁, _}
+series = record {
+  loop-i = λ now. (now.i ≤ now.n) × (now.total ≡ series_spec now.i) × (now.total ≤ now.i * 1000000);
+  loop-i-measure = λ now. now.n - now.i;
+}
