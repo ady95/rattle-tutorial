@@ -1,0 +1,15 @@
+#![dialect(Rust)]
+#![targets("x86_64-linux")]
+
+// 0분부터 1,440분까지, 할인 자격 네 가지 조합의 요금을 한 줄씩 출력한다.
+fn main() {
+    for minutes in 0..1441u64 {
+        for compact in [false, true] {
+            for disabled in [false, true] {
+                if let Ok(fee) = parking::charge(0, minutes, compact, disabled) {
+                    println!("{minutes} {compact} {disabled} {fee}");
+                }
+            }
+        }
+    }
+}

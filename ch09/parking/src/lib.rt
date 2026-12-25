@@ -1,0 +1,69 @@
+//! 주차 요금 계산기. 요금표는 교육용 가정이다.
+
+#[derive(Clone, Copy)]
+pub enum TimeError {
+    Backwards,
+    TooLong,
+}
+
+/// 주차한 분으로 요금을 계산한다.
+#[total]
+pub fn fee(minutes: u32, compact: bool, disabled: bool) -> u32
+    requires { minutes ≤ 1440 }
+    ensures exact { result ≡ specs.fee minutes compact disabled }
+    ensures range { result ≤ 20000 }
+{
+    let base = if minutes <= 10 {
+        0
+    } else if minutes <= 30 {
+        1000
+    } else {
+        let full = 1000 + 500 * ((minutes - 30 + 9) / 10);
+        if full > 20000 { 20000 } else { full }
+    };
+    let rate = if disabled {
+        80
+    } else if compact {
+        50
+    } else {
+        0
+    };
+    base * (100 - rate) / 100
+}
+
+/// 입차와 출차 시각은 같은 기준에서 센 분이다.
+#[total]
+pub fn charge(entry: u64, exit: u64, compact: bool, disabled: bool) -> Result<u32, TimeError>
+    ensures backwards { exit < entry → result ≡ Err types.Backwards }
+    ensures too_long { entry + 1440 < exit → result ≡ Err types.TooLong }
+    ensures charged {
+        entry ≤ exit → exit ≤ entry + 1440 → result ≡ Ok (specs.fee (exit - entry) compact disabled)
+    }
+{
+    if exit < entry {
+        return Err(TimeError::Backwards);
+    }
+    let minutes = exit - entry;
+    if minutes > 1440 {
+        return Err(TimeError::TooLong);
+    }
+    Ok(fee(minutes as u32, compact, disabled))
+}
+
+/// 단조성: 할인 자격이 같으면 오래 주차한 요금이 더 낮지 않다.
+#[total]
+pub fn longer_costs_no_less(short: u32, long: u32, compact: bool, disabled: bool) -> (u32, u32)
+    requires { (short ≤ long) × (long ≤ 1440) }
+    ensures { result.0 ≤ result.1 }
+{
+    (fee(short, compact, disabled), fee(long, compact, disabled))
+}
+
+/// 할인받은 요금은 일반 요금보다 높지 않다.
+#[total]
+pub fn discount_costs_no_more(minutes: u32, compact: bool, disabled: bool) -> (u32, u32)
+    requires { minutes ≤ 1440 }
+    ensures { result.0 ≤ result.1 }
+{
+    (fee(minutes, compact, disabled), fee(minutes, false, false))
+}

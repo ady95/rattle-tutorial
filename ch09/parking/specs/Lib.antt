@@ -1,0 +1,41 @@
+from RattleGenerated.Prelude use Bool, cond, false, leb, min, true, ℕ, ◌+◌, ◌-◌, ◌*◌, ◌/◌, ◌≡◌
+from std.Path use refl
+
+-- 기본요금. 30분을 넘으면 10분마다 500원이고, 남은 시간은 올린다.
+abbrev pub base : ℕ → ℕ
+base t = cond (leb t 10) 0 (cond (leb t 30) 1000 (min 20000 (1000 + 500 * ((t - 30 + 9) / 10))))
+
+-- 할인율(%). 둘 다 해당하면 장애인 할인만 적용한다.
+abbrev pub rate : Bool → Bool → ℕ
+rate compact disabled = cond disabled 80 (cond compact 50 0)
+
+abbrev pub fee : ℕ → Bool → Bool → ℕ
+fee t compact disabled = base t * (100 - rate compact disabled) / 100
+
+-- 요금표의 경계값. 명세가 표와 다르면 여기서 거부된다.
+free : fee 10 false false ≡ 0
+free = refl
+
+first : fee 11 true false ≡ 500
+first = refl
+
+thirty : fee 30 false false ≡ 1000
+thirty = refl
+
+round_up : fee 31 false false ≡ 1500
+round_up = refl
+
+forty : fee 40 true false ≡ 750
+forty = refl
+
+forty_one : fee 41 false true ≡ 400
+forty_one = refl
+
+before_cap : fee 400 false false ≡ 19500
+before_cap = refl
+
+at_cap : fee 401 false false ≡ 20000
+at_cap = refl
+
+one_day : fee 1440 true true ≡ 4000
+one_day = refl

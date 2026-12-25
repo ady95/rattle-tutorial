@@ -1,0 +1,12 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.billing.crate.given use find-given
+from Rattle.billing.specs use find as look_up
+from RattleGenerated.Prelude use ◌≡◌
+
+-- 아직 보지 않은 부분에서 찾은 답이 장부 전체에서 찾은 답과 같다.
+abbrev pub find {𝓁} : find-given {𝓁, _}
+find = record {
+  loop-entry = λ now. look_up now.id now.entry-iterator ≡ look_up now.id now.entries.now;
+}

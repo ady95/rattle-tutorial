@@ -1,0 +1,179 @@
+#![targets("x86_64-linux")]
+
+//! AI API 토큰 과금. 단가와 한도는 교육용 가정이다.
+
+/// input은 총 입력 토큰이고, cached는 그 가운데 캐시에서 읽은 토큰이다.
+#[derive(Clone, Copy)]
+pub struct Usage {
+    pub input: u32,
+    pub cached: u32,
+    pub output: u32,
+}
+
+/// 정산한 요청 한 건.
+#[derive(Clone, Copy)]
+pub struct Entry {
+    pub id: u64,
+    pub usage: Usage,
+    pub cost: u32,
+}
+
+#[derive(Clone, Copy)]
+pub enum Refusal {
+    Conflict,
+    InvalidUsage,
+    OverRequest,
+    OverDaily,
+    NoCredit,
+}
+
+#[derive(Drop)]
+pub struct Account {
+    balance: u32,
+    today: u32,
+    entries: Vec<Entry>,
+    // 잔액과 장부의 합은 언제나 초기 크레딧과 같다.
+    ghost books: { balance + specs.total entries ≡ 100000 },
+    ghost daily: { today ≤ 10000 },
+}
+
+/// 비용을 원 단위로 계산한다.
+#[total]
+pub fn cost(usage: Usage) -> u64
+    requires { usage.cached ≤ usage.input }
+    ensures { result ≡ specs.cost usage.input usage.cached usage.output }
+{
+    let fresh = (usage.input - usage.cached) as u64;
+    (10 * fresh + 2 * (usage.cached as u64) + 50 * (usage.output as u64) + 999) / 1000
+}
+
+#[total]
+fn find(entries: &[Entry], id: u64) -> Option<Entry>
+    ensures { result ≡ specs.find id entries.now }
+{
+    for &entry in entries {
+        if entry.id == id {
+            return Some(entry);
+        }
+    }
+    None
+}
+
+impl Account {
+    #[total]
+    pub fn new() -> Account
+        ensures { (result.balance ≡ 100000) × (result.today ≡ 0) × (result.entries ≡ []) }
+    {
+        Account { balance: 100000, today: 0, entries: Vec::new() }
+    }
+
+    /// 날짜가 바뀌면 오늘 쓴 금액만 0으로 되돌린다.
+    #[total]
+    pub fn start_day(&mut self)
+        ensures {
+            (self.new.today ≡ 0) × (self.new.balance ≡ self.old.balance)
+                × (self.new.entries ≡ self.old.entries)
+        }
+    {
+        self.today = 0;
+    }
+
+    /// 요청 한 건을 정산하고 비용을 돌려준다.
+    #[total]
+    pub fn settle(&mut self, id: u64, usage: Usage) -> Result<u32, Refusal>
+        // 이미 정산한 ID: 같은 내용이면 기존 비용을, 다르면 충돌을 돌려준다.
+        ensures replay {
+            (e : types.Entry) → specs.find id self.old.entries ≡ Some e → e.usage ≡ usage
+                → result ≡ Ok e.cost
+        }
+        ensures conflict {
+            (e : types.Entry) → specs.find id self.old.entries ≡ Some e → e.usage ≢ usage
+                → result ≡ Err types.Conflict
+        }
+        ensures known_unchanged {
+            (e : types.Entry) → specs.find id self.old.entries ≡ Some e
+                → (self.new.balance ≡ self.old.balance) × (self.new.today ≡ self.old.today)
+                    × (self.new.entries ≡ self.old.entries)
+        }
+        // 새 요청: 사용량, 요청 한도, 일일 한도, 잔액 순으로 검사한다.
+        ensures invalid {
+            specs.find id self.old.entries ≡ None → usage.input < usage.cached
+                → result ≡ Err types.InvalidUsage
+        }
+        ensures over_request {
+            specs.find id self.old.entries ≡ None → usage.cached ≤ usage.input
+                → 1000 < specs.cost usage.input usage.cached usage.output
+                → result ≡ Err types.OverRequest
+        }
+        ensures over_daily {
+            specs.find id self.old.entries ≡ None → usage.cached ≤ usage.input
+                → specs.cost usage.input usage.cached usage.output ≤ 1000
+                → 10000 < self.old.today + specs.cost usage.input usage.cached usage.output
+                → result ≡ Err types.OverDaily
+        }
+        ensures no_credit {
+            specs.find id self.old.entries ≡ None → usage.cached ≤ usage.input
+                → specs.cost usage.input usage.cached usage.output ≤ 1000
+                → self.old.today + specs.cost usage.input usage.cached usage.output ≤ 10000
+                → self.old.balance < specs.cost usage.input usage.cached usage.output
+                → result ≡ Err types.NoCredit
+        }
+        ensures settled {
+            specs.find id self.old.entries ≡ None → usage.cached ≤ usage.input
+                → specs.cost usage.input usage.cached usage.output ≤ 1000
+                → self.old.today + specs.cost usage.input usage.cached usage.output ≤ 10000
+                → specs.cost usage.input usage.cached usage.output ≤ self.old.balance
+                → (result ≡ Ok (specs.cost usage.input usage.cached usage.output))
+                    × (self.new.balance + specs.cost usage.input usage.cached usage.output ≡ self.old.balance)
+                    × (self.new.today ≡ self.old.today + specs.cost usage.input usage.cached usage.output)
+        }
+        ensures recorded {
+            (c : ℕ) → specs.find id self.old.entries ≡ None → result ≡ Ok c
+                → self.new.entries ≡ self.old.entries ++ [ record { id = id; usage = usage; cost = c } ]
+        }
+        ensures refused_unchanged {
+            (r : types.Refusal) → result ≡ Err r
+                → (self.new.balance ≡ self.old.balance) × (self.new.today ≡ self.old.today)
+                    × (self.new.entries ≡ self.old.entries)
+        }
+    {
+        if let Some(entry) = find(&self.entries, id) {
+            let same = entry.usage.input == usage.input
+                && entry.usage.cached == usage.cached
+                && entry.usage.output == usage.output;
+            return if same { Ok(entry.cost) } else { Err(Refusal::Conflict) };
+        }
+        if usage.input < usage.cached {
+            return Err(Refusal::InvalidUsage);
+        }
+        let price = cost(usage);
+        if price > 1000 {
+            return Err(Refusal::OverRequest);
+        }
+        let price = price as u32;
+        if price > 10000 - self.today {
+            return Err(Refusal::OverDaily);
+        }
+        if price > self.balance {
+            return Err(Refusal::NoCredit);
+        }
+        self.entries.push(Entry { id, usage, cost: price });
+        self.balance -= price;
+        self.today += price;
+        Ok(price)
+    }
+}
+
+/// 같은 요청을 두 번 보내도 답이 같고, 두 번째에는 차감하지 않는다.
+#[total]
+pub fn send_twice(account: &mut Account, id: u64, usage: Usage) -> (Result<u32, Refusal>, Result<u32, Refusal>)
+    ensures same_answer { result.0 ≡ result.1 }
+    ensures charged_once {
+        (c : ℕ) → specs.find id account.old.entries ≡ None → result.0 ≡ Ok c
+            → account.new.balance + c ≡ account.old.balance
+    }
+{
+    let first = account.settle(id, usage);
+    let second = account.settle(id, usage);
+    (first, second)
+}

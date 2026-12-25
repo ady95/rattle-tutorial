@@ -1,0 +1,21 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.billing.specs use find, total
+from Rattle.billing.types use Entry
+from Rattle.core.specs.Lemmas.Auto use auto
+from RattleGenerated.Prelude use List, None, Some, [], eqb, ℕ, ◌+◌, ◌++◌, ◌∷◌, ◌≡◌
+from std.Path use refl
+
+-- 장부 끝에 한 건을 더하면 합계는 그 비용만큼 는다.
+pub total-append : (es : List Entry) (e : Entry) → total (es ++ [ e ]) ≡ total es + e.cost
+total-append [] _ = grind
+total-append (x ∷ rest) e = grind (total-append rest e)
+
+-- 장부에 없던 ID를 끝에 더하면, 그 ID를 찾았을 때 방금 더한 기록이 나온다.
+pub find-append : (id : ℕ) (es : List Entry) (e : Entry)
+    → find id es ≡ None → e.id ≡ id → find id (es ++ [ e ]) ≡ Some e
+find-append _ [] _ _ same = grind
+find-append id (x ∷ rest) e missing same = grind (find-append id rest e)
+
+pub ruleset default_tactic = (auto, total-append, find-append)

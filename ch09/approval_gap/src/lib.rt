@@ -1,0 +1,159 @@
+//! approval에서 "고치면 작성 중으로 돌아간다"는 약속을 뺀 계약과, 그 빈틈으로 통과하는 구현.
+
+#[derive(Clone, Copy)]
+pub enum Rank {
+    Staff,
+    Lead,
+    Director,
+    Ceo,
+}
+
+/// 승인과 지급에는 승인한 사람의 사번과 직급이 함께 남는다.
+#[derive(Clone, Copy)]
+pub enum State {
+    Draft,
+    Approved { by: u32, rank: Rank },
+    Paid { by: u32, rank: Rank },
+}
+
+#[derive(Clone, Copy)]
+pub enum Refusal {
+    NotDraft,
+    SelfApproval,
+    NoAuthority,
+}
+
+/// content는 본문과 첨부 파일을 대표하는 번호다.
+#[derive(Drop)]
+pub struct Document {
+    author: u32,
+    amount: u32,
+    content: u32,
+    state: State,
+    // 승인된 문서는 언제나 작성자가 아닌, 권한 있는 사람이 승인한 문서다.
+    ghost approved: {
+        (by : ℕ) → (rank : types.Rank) → state ≡ types.Approved by rank
+            → (by ≢ author) × (specs.may_approve rank amount ≡ true)
+    },
+    // 지급된 문서도 마찬가지다.
+    ghost paid: {
+        (by : ℕ) → (rank : types.Rank) → state ≡ types.Paid by rank
+            → (by ≢ author) × (specs.may_approve rank amount ≡ true)
+    },
+}
+
+#[total]
+pub fn may_approve(rank: Rank, amount: u32) -> bool
+    ensures { result ≡ specs.may_approve rank amount }
+{
+    match rank {
+        Rank::Staff => false,
+        Rank::Lead => amount <= 1_000_000,
+        Rank::Director => amount <= 10_000_000,
+        Rank::Ceo => true,
+    }
+}
+
+impl Document {
+    #[total]
+    pub fn new(author: u32, amount: u32, content: u32) -> Document
+        ensures { (result.author ≡ author) × (result.amount ≡ amount) × (result.content ≡ content) }
+        ensures draft { result.state ≡ types.Draft }
+    {
+        Document { author, amount, content, state: State::Draft }
+    }
+
+    /// 작성 중인 문서를 승인한다. 거절하면 문서는 그대로다.
+    #[total]
+    pub fn approve(&mut self, by: u32, rank: Rank) -> Result<(), Refusal>
+        ensures not_draft {
+            (self.old.state ≡ types.Draft → ⊥) → result ≡ Err types.NotDraft
+        }
+        ensures self_approval {
+            self.old.state ≡ types.Draft → by ≡ self.old.author → result ≡ Err types.SelfApproval
+        }
+        ensures no_authority {
+            self.old.state ≡ types.Draft → by ≢ self.old.author
+                → specs.may_approve rank self.old.amount ≡ false → result ≡ Err types.NoAuthority
+        }
+        ensures approved {
+            self.old.state ≡ types.Draft → by ≢ self.old.author
+                → specs.may_approve rank self.old.amount ≡ true
+                → (result ≡ Ok tt) × (self.new.state ≡ types.Approved by rank)
+        }
+        ensures refused_unchanged {
+            (r : types.Refusal) → result ≡ Err r → self.new.state ≡ self.old.state
+        }
+        ensures same_document {
+            (self.new.author ≡ self.old.author) × (self.new.amount ≡ self.old.amount)
+                × (self.new.content ≡ self.old.content)
+        }
+    {
+        match self.state {
+            State::Draft => {}
+            State::Approved { .. } => return Err(Refusal::NotDraft),
+            State::Paid { .. } => return Err(Refusal::NotDraft),
+        }
+        if by == self.author {
+            return Err(Refusal::SelfApproval);
+        }
+        if !may_approve(rank, self.amount) {
+            return Err(Refusal::NoAuthority);
+        }
+        self.state = State::Approved { by, rank };
+        Ok(())
+    }
+
+    /// 금액이나 내용을 고친다. 지급한 문서는 고칠 수 없다.
+    #[total]
+    pub fn edit(&mut self, amount: u32, content: u32) -> bool
+        ensures paid {
+            (by : ℕ) → (rank : types.Rank) → self.old.state ≡ types.Paid by rank
+                → (result ≡ false) × (self.new.state ≡ self.old.state)
+                    × (self.new.amount ≡ self.old.amount) × (self.new.content ≡ self.old.content)
+        }
+        ensures edited {
+            ((by : ℕ) → (rank : types.Rank) → self.old.state ≢ types.Paid by rank)
+                → (result ≡ true)
+                    × (self.new.amount ≡ amount) × (self.new.content ≡ content)
+        }
+        ensures same_author { self.new.author ≡ self.old.author }
+    {
+        if let State::Paid { .. } = self.state {
+            return false;
+        }
+        // 금액이 줄면 승인을 그대로 둔다. 내용은 바뀌었는데도 다시 승인받지 않는다.
+        if amount > self.amount {
+            self.state = State::Draft;
+        }
+        self.amount = amount;
+        self.content = content;
+        true
+    }
+
+    /// 승인된 문서만 지급한다.
+    #[total]
+    pub fn pay(&mut self) -> bool
+        ensures approved {
+            (by : ℕ) → (rank : types.Rank) → self.old.state ≡ types.Approved by rank
+                → (result ≡ true) × (self.new.state ≡ types.Paid by rank)
+        }
+        ensures refused {
+            ((by : ℕ) → (rank : types.Rank) → self.old.state ≢ types.Approved by rank)
+                → (result ≡ false) × (self.new.state ≡ self.old.state)
+        }
+        ensures same_document {
+            (self.new.author ≡ self.old.author) × (self.new.amount ≡ self.old.amount)
+                × (self.new.content ≡ self.old.content)
+        }
+    {
+        match self.state {
+            State::Approved { by, rank } => {
+                self.state = State::Paid { by, rank };
+                true
+            }
+            State::Draft => false,
+            State::Paid { .. } => false,
+        }
+    }
+}

@@ -1,0 +1,29 @@
+from Rattle.billing.types use Entry, Usage
+from RattleGenerated.Prelude use List, None, Option, Some, [], cond, eqb, ℕ, ◌+◌, ◌-◌, ◌*◌, ◌/◌, ◌∷◌, ◌≡◌
+from std.Path use refl
+
+-- 비용(원). 총 입력에는 캐시 입력이 들어 있다. 합산한 뒤 한 번만 올린다.
+abbrev pub cost : ℕ → ℕ → ℕ → ℕ
+cost input cached output = (10 * (input - cached) + 2 * cached + 50 * output + 999) / 1000
+
+-- 장부에서 요청 ID를 찾는다.
+abbrev pub find : ℕ → List Entry → Option Entry
+find _ [] = None
+find id (e ∷ rest) = cond (eqb e.id id) (Some e) (find id rest)
+
+-- 장부에 적힌 비용의 합.
+abbrev pub total : List Entry → ℕ
+total [] = 0
+total (e ∷ rest) = e.cost + total rest
+
+one_token : cost 1 0 0 ≡ 1
+one_token = refl
+
+mixed : cost 10000 4000 2000 ≡ 168
+mixed = refl
+
+at_limit : cost 0 0 20000 ≡ 1000
+at_limit = refl
+
+over_limit : cost 0 0 20001 ≡ 1001
+over_limit = refl
