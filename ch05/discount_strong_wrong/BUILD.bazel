@@ -1,0 +1,8 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# 할인을 전혀 하지 않는 구현을 강한 계약으로 검사한다. 증명 검사가 실패하는 것이 정상이다.
+rattle_library(
+    name = "discount_strong_wrong",
+    deps = ["@rattle//library/std"],
+    tags = ["manual"],
+)

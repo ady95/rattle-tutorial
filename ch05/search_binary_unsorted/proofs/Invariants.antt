@@ -1,0 +1,15 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.search_binary_unsorted.crate.given use find-given
+from RattleGenerated.Prelude use Some, length, ℕ, ◌-◌, ◌<◌, ◌≡◌, ◌≢◌, ◌≤◌
+from native.List use get_elem?
+
+abbrev pub find {𝓁} : find-given {𝓁, _}
+find = record {
+  loop-low = λ now.
+    (now.low ≤ now.high) × (now.high ≤ length now.items.now)
+    × ((j : ℕ) → j < now.low → get_elem? now.items.now j ≢ Some now.key)
+    × ((j : ℕ) → now.high ≤ j → get_elem? now.items.now j ≢ Some now.key);
+  loop-low-measure = λ now. now.high - now.low;
+}

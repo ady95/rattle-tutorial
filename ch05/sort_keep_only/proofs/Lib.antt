@@ -1,0 +1,13 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.sort_keep_only.crate.needs use sort-returns-clause-keeps-goal
+from std.List use Perm
+from std.Path use subst, sym
+use std.List.Perm
+
+pub ruleset default_tactic = (auto)
+
+pub sort-returns-clause-keeps {𝓁} : sort-returns-clause-keeps-goal {𝓁}
+sort-returns-clause-keeps known = subst (λ l. Perm known.args.items.old l) (sym known.end-items) (Perm.refl known.args.items.old)

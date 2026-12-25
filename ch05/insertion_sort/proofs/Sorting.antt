@@ -1,0 +1,149 @@
+-- 삽입 정렬의 불변조건에 쓰는 술어와 보조정리.
+from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from RattleGenerated.Prelude use Some
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, at_set_other, at_set_same, has_some, same_or_not, swap_permutes
+from Rattle.core.specs.Sequences.Slice use Swaps
+from RattleOwnership.References use MutValue
+from native.List use get_elem?, length, lengths, set
+from std.List use List, Perm
+use std.List.Perm
+from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+-- 앞의 n개 원소 가운데, 뒤쪽 위치가 skip이 아닌 모든 쌍은 순서대로다.
+abbrev pub Ordered : List ℕ → ℕ → ℕ → Type 0
+Ordered xs n skip =
+    (p q : ℕ) (a b : ℕ) → p ≤ q → q < n → q ≢ skip
+    → get_elem? xs p ≡ Some a → get_elem? xs q ≡ Some b → a ≤ b
+
+pub ordered-empty : (xs : List ℕ) → Ordered xs 0 0
+ordered-empty _ _ _ _ _ _ below _ _ _ = absurd (omega only below)
+
+-- 안쪽 루프의 시작: 새로 볼 위치 i만 예외다.
+pub ordered-grow : (xs : List ℕ) (i : ℕ) → Ordered xs i i → Ordered xs (i + 1) i
+ordered-grow _ i sorted p q a b le below differs at_p at_q =
+    sorted p q a b le (omega only (below, differs)) differs at_p at_q
+
+-- 안쪽 루프의 끝: 예외 위치 j가 바로 앞 원소보다 작지 않으면 예외가 필요 없다.
+pub ordered-stop : (xs : List ℕ) (i j : ℕ)
+    → Ordered xs (i + 1) j
+    → ((p : ℕ) (a b : ℕ) → j ≡ p + 1 → get_elem? xs p ≡ Some a → get_elem? xs j ≡ Some b → a ≤ b)
+    → Ordered xs (i + 1) (i + 1)
+ordered-stop xs i j sorted edge p q a b le below _ at_p at_q =
+    let cases : (q ≡ j) ⊎ (q ≢ j) = same_or_not q j in
+    elim cases [
+      | inr differs ↦ sorted p q a b le below differs at_p at_q
+      | inl same ↦
+          let at_j : get_elem? xs j ≡ Some b = subst (λ n. get_elem? xs n ≡ Some b) same at_q in
+          let split : (p ≡ j) ⊎ (p < j) = omega only (le, same) in
+          elim split [
+            | inl equal ↦
+                let both : Some a ≡ Some b = sym at_p ∙ ap (get_elem? xs) equal ∙ at_j in
+                grind only (both)
+            | inr before ↦
+                let k = j - 1 in
+                let next : j ≡ k + 1 = omega only (before) in
+                let inside : k < length xs = omega only (next, at_bound xs j at_j) in
+                let found = has_some xs k inside in
+                let first : a ≤ found.0 =
+                    sorted p k a found.0 (omega only (before, next)) (omega only (below, same, next))
+                      (λ e. omega only (e, next)) at_p found.1 in
+                omega only (first, edge k found.0 b next found.1 at_j)
+          ]
+    ]
+
+-- 이웃한 두 원소를 바꾼 뒤 각 위치에 있는 값.
+pub swapped-low : (old new : List ℕ) (k j : ℕ)
+    → Swaps (record { old = old; new = new }) k j
+    → k ≢ j
+    → get_elem? new k ≡ get_elem? old j
+swapped-low old new k j (x, y, is_x, is_y, is_new) differs =
+    ap (λ l. get_elem? l k) is_new
+    ∙ at_set_other (set old k y) j k x differs
+    ∙ at_set_same old k y (at_bound old k is_x)
+    ∙ sym is_y
+
+pub swapped-high : (old new : List ℕ) (k j : ℕ)
+    → Swaps (record { old = old; new = new }) k j
+    → get_elem? new j ≡ get_elem? old k
+swapped-high old new k j (x, y, is_x, is_y, is_new) =
+    let inside : j < length (set old k y) = grind only (at_bound old j is_y, lengths) in
+    ap (λ l. get_elem? l j) is_new ∙ at_set_same (set old k y) j x inside ∙ sym is_x
+
+pub swapped-rest : (old new : List ℕ) (k j n : ℕ)
+    → Swaps (record { old = old; new = new }) k j
+    → n ≢ k → n ≢ j
+    → get_elem? new n ≡ get_elem? old n
+swapped-rest old new k j n (x, y, is_x, is_y, is_new) not_k not_j =
+    ap (λ l. get_elem? l n) is_new
+    ∙ at_set_other (set old k y) j n x not_j
+    ∙ at_set_other old k n y not_k
+
+pub swapped-perm : (first old new : List ℕ) (k j : ℕ)
+    → Perm first old
+    → Swaps (record { old = old; new = new }) k j
+    → Perm first new
+swapped-perm first old new k j before (x, y, is_x, is_y, is_new) =
+    let moved : Perm (set (set old k y) j x) old = swap_permutes old k j is_x is_y in
+    Perm.trans before (Perm.symm (subst (λ l. Perm l old) (sym is_new) moved))
+
+-- 안쪽 루프의 한 걸음: 큰 원소를 한 칸 뒤로 보내면 예외 위치가 한 칸 앞으로 간다.
+pub ordered-swap : (old new : List ℕ) (i k j : ℕ) (small large : ℕ)
+    → j ≡ k + 1
+    → j ≤ i
+    → Swaps (record { old = old; new = new }) k j
+    → get_elem? old k ≡ Some large
+    → get_elem? old j ≡ Some small
+    → small < large
+    → Ordered old (i + 1) j
+    → Ordered new (i + 1) k
+ordered-swap old new i k j small large next inside swaps at_k at_j less sorted p q a b le below differs at_p at_q =
+    let new_j : get_elem? new j ≡ Some large = swapped-high old new k j swaps ∙ at_k in
+    let new_k : get_elem? new k ≡ Some small =
+        swapped-low old new k j swaps (λ e. omega only (e, next)) ∙ at_j in
+    let q_cases : (q ≡ j) ⊎ (q ≢ j) = same_or_not q j in
+    let p_cases : (p ≡ j) ⊎ (p ≢ j) = same_or_not p j in
+    let pk_cases : (p ≡ k) ⊎ (p ≢ k) = same_or_not p k in
+    elim q_cases [
+      | inl q_j ↦
+          let b_large : Some large ≡ Some b = sym new_j ∙ ap (get_elem? new) (sym q_j) ∙ at_q in
+          elim p_cases [
+            | inl p_j ↦
+                let a_large : Some large ≡ Some a = sym new_j ∙ ap (get_elem? new) (sym p_j) ∙ at_p in
+                grind only (a_large, b_large)
+            | inr p_not_j ↦ elim pk_cases [
+                | inl p_k ↦
+                    let a_small : Some small ≡ Some a = sym new_k ∙ ap (get_elem? new) (sym p_k) ∙ at_p in
+                    grind only (a_small, b_large, less)
+                | inr p_not_k ↦
+                    let was : get_elem? old p ≡ Some a =
+                        sym (swapped-rest old new k j p swaps p_not_k p_not_j) ∙ at_p in
+                    let under : a ≤ large =
+                        sorted p k a large (omega only (le, q_j, next, p_not_j, p_not_k))
+                          (omega only (next, inside)) (λ e. omega only (e, next)) was at_k in
+                    grind only (under, b_large)
+              ]
+          ]
+      | inr q_not_j ↦
+          let q_not_k : q ≢ k = differs in
+          let was_q : get_elem? old q ≡ Some b =
+              sym (swapped-rest old new k j q swaps q_not_k q_not_j) ∙ at_q in
+          elim p_cases [
+            | inl p_j ↦
+                let a_large : Some large ≡ Some a = sym new_j ∙ ap (get_elem? new) (sym p_j) ∙ at_p in
+                let over : large ≤ b =
+                    sorted k q large b (omega only (le, p_j, next)) below q_not_j at_k was_q in
+                grind only (over, a_large)
+            | inr p_not_j ↦ elim pk_cases [
+                | inl p_k ↦
+                    let a_small : Some small ≡ Some a = sym new_k ∙ ap (get_elem? new) (sym p_k) ∙ at_p in
+                    let over : large ≤ b =
+                        sorted k q large b (omega only (le, p_k)) below q_not_j at_k was_q in
+                    grind only (over, a_small, less)
+                | inr p_not_k ↦
+                    let was_p : get_elem? old p ≡ Some a =
+                        sym (swapped-rest old new k j p swaps p_not_k p_not_j) ∙ at_p in
+                    sorted p q a b le below q_not_j was_p was_q
+              ]
+          ]
+    ]

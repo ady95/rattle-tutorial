@@ -1,0 +1,8 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# 할인 상한 30%를 적용하지 않는다. 증명 검사가 실패하는 것이 정상이다.
+rattle_library(
+    name = "discount_nocap",
+    deps = ["@rattle//library/std"],
+    tags = ["manual"],
+)

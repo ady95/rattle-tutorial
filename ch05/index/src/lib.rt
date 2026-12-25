@@ -1,0 +1,18 @@
+#![targets("x86_64-linux")]
+
+ghost { from native.List use get_elem? as item_at };
+
+/// 호출자가 범위를 증명한다.
+#[total]
+pub fn at(items: &[u32], i: usize) -> u32
+    requires { i < length items.now }
+    ensures { item_at items.now i ≡ Some result }
+{
+    items[i]
+}
+
+/// 어떤 인덱스든 받는다.
+#[total]
+pub fn get_or_zero(items: &[u32], i: usize) -> u32 {
+    if i < items.len() { items[i] } else { 0 }
+}

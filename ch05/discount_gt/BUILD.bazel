@@ -1,0 +1,8 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# 쿠폰 조건을 이상(>=)이 아니라 초과(>)로 썼다. 증명 검사가 실패하는 것이 정상이다.
+rattle_library(
+    name = "discount_gt",
+    deps = ["@rattle//library/std"],
+    tags = ["manual"],
+)

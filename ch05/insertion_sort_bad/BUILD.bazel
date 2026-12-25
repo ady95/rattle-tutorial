@@ -1,0 +1,8 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# 비교 방향이 반대다. 증명 검사가 실패하는 것이 정상이다.
+rattle_library(
+    name = "insertion_sort_bad",
+    deps = ["@rattle//library/std"],
+    tags = ["manual"],
+)

@@ -1,0 +1,48 @@
+#![targets("x86_64-linux")]
+
+//! 먼저 넣은 것이 먼저 나오는 큐. 용량은 100이다.
+
+use std::marker::Model;
+
+#[derive(Drop)]
+pub struct Queue {
+    items: Vec<u32>,
+    ghost bounded: { length items ≤ 100 },
+}
+
+impl Model for Queue {
+    ghost Value = { List ℕ };
+    ghost Queue = { λ items. items };
+}
+
+impl Queue {
+    #[total]
+    pub fn new() -> Queue
+        ensures { result ≡ [] }
+    {
+        Queue { items: Vec::new() }
+    }
+
+    #[total]
+    pub fn push(&mut self, value: u32) -> bool
+        ensures pushed { length self.old < 100 → (result ≡ true) × (self.new ≡ self.old ++ [ value ]) }
+        ensures full { 100 ≤ length self.old → (result ≡ false) × (self.new ≡ self.old) }
+    {
+        if self.items.len() >= 100 {
+            return false;
+        }
+        self.items.push(value);
+        true
+    }
+
+    #[total]
+    pub fn pop(&mut self) -> Option<u32>
+        ensures empty { result ≡ None → (self.old ≡ []) × (self.new ≡ []) }
+        ensures popped { (v : ℕ) → result ≡ Some v → self.old ≡ v ∷ self.new }
+    {
+        if self.items.len() == 0 {
+            return None;
+        }
+        Some(self.items.remove(0))
+    }
+}

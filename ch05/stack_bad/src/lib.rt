@@ -1,0 +1,42 @@
+#![targets("x86_64-linux")]
+
+//! 용량이 정해진 스택. 길이가 용량을 넘지 않는다는 것이 불변조건이다.
+
+use std::marker::Model;
+
+#[derive(Drop)]
+pub struct Stack {
+    items: Vec<u32>,
+    ghost bounded: { length items ≤ 100 },
+}
+
+impl Model for Stack {
+    ghost Value = { List ℕ };
+    ghost Stack = { λ items. items };
+}
+
+impl Stack {
+    #[total]
+    pub fn new() -> Stack
+        ensures { result ≡ [] }
+    {
+        Stack { items: Vec::new() }
+    }
+
+    #[total]
+    pub fn push(&mut self, value: u32) -> bool
+        ensures pushed { length self.old < 100 → (result ≡ true) × (self.new ≡ self.old ++ [ value ]) }
+        ensures full { 100 ≤ length self.old → (result ≡ false) × (self.new ≡ self.old) }
+    {
+        self.items.push(value);
+        true
+    }
+
+    #[total]
+    pub fn pop(&mut self) -> Option<u32>
+        ensures empty { result ≡ None → (self.old ≡ []) × (self.new ≡ []) }
+        ensures popped { (v : ℕ) → result ≡ Some v → self.old ≡ self.new ++ [ v ] }
+    {
+        self.items.pop()
+    }
+}

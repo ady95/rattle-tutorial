@@ -1,0 +1,12 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+# 중복 원소가 있을 때 두 구현의 답을 비교하는 실행 예제. main의 증명은 건너뛴다.
+rattle_binary(
+    name = "search_demo",
+    proved = False,
+    deps = [
+        "//ch05/search_binary",
+        "//ch05/search_linear",
+        "@rattle//library/std",
+    ],
+)

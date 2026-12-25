@@ -1,0 +1,21 @@
+#![targets("x86_64-linux")]
+
+ghost { from native.List use get_elem? as item_at };
+
+/// 가장 큰 원소의 위치를 돌려준다.
+#[total]
+pub fn max_index(items: &[u32]) -> usize
+    requires { 0 < length items.now }
+    ensures inside { result < length items.now }
+    ensures largest { (i a b : ℕ) → item_at items.now i ≡ Some a → item_at items.now result ≡ Some b → a ≤ b }
+{
+    let mut best = 0;
+    let mut i = 1;
+    while i < items.len() {
+        if items[i] < items[best] {
+            best = i;
+        }
+        i += 1;
+    }
+    best
+}

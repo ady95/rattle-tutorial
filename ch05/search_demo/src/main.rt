@@ -1,0 +1,10 @@
+#![dialect(Rust)]
+#![targets("x86_64-linux")]
+
+fn main() {
+    let items = [1, 3, 3, 3, 5];
+    println!("linear 3: {:?}", search_linear::find(&items, 3));
+    println!("binary 3: {:?}", search_binary::find(&items, 3));
+    println!("linear 4: {:?}", search_linear::find(&items, 4));
+    println!("binary 4: {:?}", search_binary::find(&items, 4));
+}

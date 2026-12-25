@@ -1,0 +1,20 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.insertion_sort_bad.crate.given use sort-given
+from Rattle.insertion_sort_bad.crate.proofs.Sorting use Ordered
+from RattleGenerated.Prelude use length, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from std.List use Perm
+
+abbrev pub sort {𝓁} : sort-given {𝓁, _}
+sort = record {
+  -- 바깥 루프: items[0..i]는 정렬되어 있고, 전체는 처음 배열의 순열이다.
+  loop-i = λ now.
+    Ordered now.items.old now.i now.i × Perm now.args.items.old now.items.old;
+  loop-i-measure = λ now. length now.items - now.i;
+  -- 안쪽 루프: items[0..i+1]에서 뒤쪽이 j인 쌍만 빼면 정렬되어 있다.
+  loop-j = λ now.
+    (now.j ≤ now.i) × (now.i < length now.items.old)
+    × Ordered now.items.old (now.i + 1) now.j × Perm now.args.items.old now.items.old;
+  loop-j-measure = λ now. now.j;
+}

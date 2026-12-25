@@ -1,0 +1,12 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.sort_order_only.crate.given use sort-given
+from RattleGenerated.Prelude use Some, length, ℕ, ◌-◌, ◌<◌, ◌≡◌
+from native.List use get_elem?
+
+abbrev pub sort {𝓁} : sort-given {𝓁, _}
+sort = record {
+  loop-i = λ now. (j v : ℕ) → j < now.i → get_elem? now.items.old j ≡ Some v → v ≡ 0;
+  loop-i-measure = λ now. length now.items - now.i;
+}

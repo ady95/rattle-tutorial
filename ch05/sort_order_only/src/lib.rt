@@ -1,0 +1,16 @@
+#![targets("x86_64-linux")]
+
+ghost { from native.List use get_elem? as item_at };
+ghost { from std.List use Perm };
+
+/// 순서만 약속한다. 모든 원소를 0으로 덮어써도 통과한다.
+#[total]
+pub fn sort(items: &mut [u32])
+    ensures sorted { (i j : ℕ) (a b : ℕ) → i ≤ j → item_at items.new i ≡ Some a → item_at items.new j ≡ Some b → a ≤ b }
+{
+    let mut i = 0;
+    while i < items.len() {
+        items[i] = 0;
+        i += 1;
+    }
+}

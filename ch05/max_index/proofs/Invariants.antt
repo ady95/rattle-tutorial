@@ -1,0 +1,14 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.max_index.crate.given use max_index-given
+from RattleGenerated.Prelude use Some, length, ℕ, ◌-◌, ◌<◌, ◌≡◌, ◌≤◌
+from native.List use get_elem?
+
+abbrev pub max_index {𝓁} : max_index-given {𝓁, _}
+max_index = record {
+  loop-i = λ now.
+    (now.best < length now.items.now)
+    × ((j a b : ℕ) → j < now.i → get_elem? now.items.now j ≡ Some a → get_elem? now.items.now now.best ≡ Some b → a ≤ b);
+  loop-i-measure = λ now. length now.items - now.i;
+}

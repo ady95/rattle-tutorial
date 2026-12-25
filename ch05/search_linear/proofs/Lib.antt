@@ -1,0 +1,12 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from native.List use elements
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.search_linear.crate.needs use find-returns-clause-miss-goal
+
+pub ruleset default_tactic = (auto)
+
+-- i가 배열 안이면 불변조건이, 밖이면 길이가 답한다.
+pub find-returns-clause-miss {𝓁} : find-returns-clause-miss-goal {𝓁}
+find-returns-clause-miss known _ i found = grind (elements, known.loop-i.invariant i)

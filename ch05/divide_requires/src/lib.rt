@@ -1,0 +1,8 @@
+/// 인원이 0이 아닐 때만 부를 수 있다.
+#[total]
+pub fn per_person(total: u32, people: u32) -> u32
+    requires { 0 < people }
+    ensures { result ≡ total / people }
+{
+    total / people
+}

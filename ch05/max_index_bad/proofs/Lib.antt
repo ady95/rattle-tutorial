@@ -1,0 +1,12 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from native.List use elements
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.max_index_bad.crate.needs use max_index-returns-clause-largest-goal
+
+pub ruleset default_tactic = (auto)
+
+-- 원소가 있는 위치는 배열 길이보다 작으므로, 반복이 끝난 시점의 불변조건이 답한다.
+pub max_index-returns-clause-largest {𝓁} : max_index-returns-clause-largest-goal {𝓁}
+max_index-returns-clause-largest known i a b at_i at_best = grind (elements, known.loop-i.invariant)

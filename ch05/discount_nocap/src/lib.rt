@@ -1,0 +1,18 @@
+//! 쇼핑몰 할인 계산기. 요금 정책은 교육용 가정이다.
+
+#[total]
+pub fn final_price(price: u32, rate: u32, coupon: bool) -> u32
+    requires { (1000 ≤ price) × (price ≤ 1000000) × (rate ≤ 20) }
+    ensures exact { result ≡ specs.final_price price rate coupon }
+    ensures range { (1000 ≤ result) × (result ≤ price) }
+    ensures cap { price - result ≤ price * 30 / 100 }
+{
+    let member = price * rate / 100;
+    let extra = if coupon && price >= 30000 { 5000 } else { 0 };
+    let mut off = member + extra;
+    let cap = price * 30 / 100;
+    if off > price - 1000 {
+        off = price - 1000;
+    }
+    price - off
+}

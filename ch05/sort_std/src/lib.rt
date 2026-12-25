@@ -1,0 +1,13 @@
+#![targets("x86_64-linux")]
+
+ghost { from native.List use get_elem? as item_at };
+ghost { from std.List use Perm };
+
+/// 표준 라이브러리의 정렬에 맡긴다.
+#[total]
+pub fn sort(items: &mut [u32])
+    ensures sorted { (i j : ℕ) (a b : ℕ) → i ≤ j → item_at items.new i ≡ Some a → item_at items.new j ≡ Some b → a ≤ b }
+    ensures keeps { Perm items.old items.new }
+{
+    items.sort_unstable();
+}

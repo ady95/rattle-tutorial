@@ -45,6 +45,32 @@ bazel build //ch03/max_weak    # 빌드하면 증명 검사까지 수행한다
 | `ch04/sum_wrong` | 누적값을 1에서 시작 | 실패 (loop-x-init) |
 | `ch04/sum_norequires` | 사전조건 없음 | 실패 (overflow) |
 | `ch04/sum_weakinv` | 약한 불변조건 | 실패 (overflow, preserved, returns) |
+| `ch05/discount` | 할인 계산기: 정책 표를 정리로 넣은 명세 + 구현 (05-1) | 통과 |
+| `ch05/discount_gt` | 쿠폰 조건의 이상을 초과로 바꿈 | 실패 (반례 price = 30000) |
+| `ch05/discount_nocap` | 할인 상한 누락 | 실패 (exact, cap) |
+| `ch05/discount_weak_wrong` | 범위만 약속한 계약 + 할인하지 않는 구현 | 통과 (계약의 빈틈) |
+| `ch05/discount_strong_wrong` | 정확한 계약 + 할인하지 않는 구현 | 실패 (exact) |
+| `ch05/divide` | 사전조건 없는 나눗셈 | 실패 (반례 people = 0) |
+| `ch05/divide_requires`, `ch05/divide_option` | 사전조건 또는 Option으로 0을 처리 | 통과 |
+| `ch05/index` | 안전한 배열 접근 두 가지 (05-2) | 통과 |
+| `ch05/index_bad` | 확인 없이 첫 원소 접근 | 실패 (in_bounds) |
+| `ch05/stack`, `ch05/queue` | 용량 불변조건을 가진 스택과 큐 | 통과 |
+| `ch05/stack_bad` | 용량 확인을 지운 push | 실패 (불변조건, full) |
+| `ch05/max_index` | 배열에서 가장 큰 원소의 위치 (05-3) | 통과 |
+| `ch05/max_index_bad` | 비교 방향이 반대 | 실패 (loop-i-preserved) |
+| `ch05/sort_order_only` | 순서만 약속한 계약 + 모두 0으로 덮어쓰는 구현 | 통과 (계약의 빈틈) |
+| `ch05/sort_keep_only` | 원소 보존만 약속한 계약 + 아무것도 하지 않는 구현 | 통과 (계약의 빈틈) |
+| `ch05/sort_std` | 두 속성을 모두 약속 + 표준 라이브러리 정렬 | 통과 |
+| `ch05/insertion_sort` | 두 속성을 모두 약속 + 직접 구현한 삽입 정렬. 증명은 Claude Code가 작성 | 통과 |
+| `ch05/insertion_sort_bad` | 비교 방향이 반대인 삽입 정렬 + 같은 증명 | 실패 (증명이 맞지 않음) |
+| `ch05/search_linear`, `ch05/search_binary` | 같은 검색 계약, 두 구현 (05-4) | 통과 |
+| `ch05/search_none` | 항상 None | 실패 (miss) |
+| `ch05/search_binary_bad` | 구간이 줄지 않는 이진 탐색 | 실패 (측도) |
+| `ch05/search_binary_skip` | 원소 하나를 건너뛰는 이진 탐색 | 실패 (overflow, preserved) |
+| `ch05/search_binary_mid` | 중간 위치를 합의 절반으로 계산 | 통과 |
+| `ch05/search_linear_unsorted` | 정렬 전제를 뺀 순차 탐색 | 통과 |
+| `ch05/search_binary_unsorted` | 정렬 전제를 뺀 이진 탐색 | 실패 (preserved) |
+| `ch05/search_demo` | 중복 원소에서 두 구현 비교. main은 증명을 건너뜀 | 실행 |
 | `ch06/clamp_buggy` | 승인된 계약 + 버그가 있는 구현. 자동 수정 실습의 출발점 | 실패 (목표 4개) |
 
 실패가 정상인 예제에는 `manual` 태그를 붙여 `bazel build //...`에서 빠지게 했습니다.

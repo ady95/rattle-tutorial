@@ -1,0 +1,75 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from RattleGenerated.Prelude use Some
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound
+from Rattle.insertion_sort.crate.needs use
+    sort-loop-i-init-goal, sort-loop-i-preserved-goal, sort-loop-j-init-goal, sort-loop-j-preserved-goal,
+    sort-returns-clause-sorted-goal
+from Rattle.insertion_sort.crate.proofs.Sorting use
+    Ordered, ordered-empty, ordered-grow, ordered-stop, ordered-swap, swapped-perm
+from native.List use get_elem?
+from std.List use Perm
+use std.List.Perm
+from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+pub mod Sorting
+
+pub ruleset default_tactic = (auto)
+
+-- 처음에는 살펴본 구간이 비어 있고, 배열은 자기 자신의 순열이다.
+pub sort-loop-i-init {𝓁} : sort-loop-i-init-goal {𝓁}
+sort-loop-i-init known = (ordered-empty known.args.items.old, Perm.refl known.args.items.old)
+
+pub sort-loop-j-init {𝓁} : sort-loop-j-init-goal {𝓁}
+sort-loop-j-init known =
+    (omega,
+      omega only (known.loop-i-test.is, known.len.ensures.value, known.loop-i.items-keeps_length),
+      ordered-grow known.loop-i.items known.loop-i.i known.loop-i.invariant.0,
+      known.loop-i.invariant.1)
+
+pub sort-loop-j-preserved {𝓁} : sort-loop-j-preserved-goal {𝓁}
+sort-loop-j-preserved known =
+    let inv = known.loop-j.invariant in
+    let next : known.loop-j.j ≡ (known.loop-j.j - 1) + 1 = omega only (known.if-j-gt0.is) in
+    let sorted : Ordered known.borrow-swap.new (known.loop-i.i + 1) (known.loop-j.j - 1) =
+        ordered-swap known.loop-j.items known.borrow-swap.new known.loop-i.i (known.loop-j.j - 1) known.loop-j.j
+          known.element-items-2.value known.element-items.value next inv.0 known.swap.ensures.value
+          known.element-items.is known.element-items-2.is known.if-items-items.is inv.2 in
+    (omega only (inv.0, known.j.is),
+      omega only (inv.1, known.borrow-swap.length),
+      subst (λ k. Ordered known.borrow-swap.new (known.loop-i.i + 1) k) (sym known.j.is) sorted,
+      swapped-perm known.args.items.old known.loop-j.items known.borrow-swap.new (known.loop-j.j - 1)
+        known.loop-j.j inv.3 known.swap.ensures.value)
+
+-- 안쪽 루프가 끝난 이유가 무엇이든, j 바로 앞의 원소는 items[j]보다 크지 않다.
+pub sort-loop-i-preserved {𝓁} : sort-loop-i-preserved-goal {𝓁}
+sort-loop-i-preserved known =
+    let inv = known.loop-j.invariant in
+    let edge : (p : ℕ) (a b : ℕ) → known.loop-j.j ≡ p + 1
+        → get_elem? known.loop-j.items p ≡ Some a → get_elem? known.loop-j.items known.loop-j.j ≡ Some b
+        → a ≤ b =
+        λ p a b next at_p at_j. elim known.not-then-j-gt0.branch [
+          | inl way ↦ absurd (omega only (next, way.if-j-gt0.is))
+          | inr way ↦
+              let before : p ≡ known.loop-j.j - 1 = omega only (next) in
+              let low : Some a ≡ Some way.element-items.value =
+                  sym at_p ∙ ap (get_elem? known.loop-j.items) before ∙ way.element-items.is in
+              let high : Some b ≡ Some way.element-items-2.value = sym at_j ∙ way.element-items-2.is in
+              grind only (low, high, way.if-items-items.is)
+        ] in
+    let sorted = ordered-stop known.loop-j.items known.loop-i.i known.loop-j.j inv.2 edge in
+    (subst (λ n. Ordered known.loop-j.items n n) (sym known.i.is) sorted, inv.3)
+
+pub sort-returns-clause-sorted {𝓁} : sort-returns-clause-sorted-goal {𝓁}
+sort-returns-clause-sorted known = λ p q a b le at_p at_q.
+    let was_p : get_elem? known.loop-i.items p ≡ Some a =
+        subst (λ l. get_elem? l p ≡ Some a) known.end-items at_p in
+    let was_q : get_elem? known.loop-i.items q ≡ Some b =
+        subst (λ l. get_elem? l q ≡ Some b) known.end-items at_q in
+    let below : q < known.loop-i.i =
+        omega only (at_bound known.loop-i.items q was_q, known.len.ensures.value, known.loop-i-test.is) in
+    known.loop-i.invariant.0 p q a b le below (λ e. omega only (e, below)) was_p was_q

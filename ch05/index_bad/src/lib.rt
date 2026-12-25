@@ -1,0 +1,7 @@
+#![targets("x86_64-linux")]
+
+/// 범위를 확인하지 않는다.
+#[total]
+pub fn first(items: &[u32]) -> u32 {
+    items[0]
+}

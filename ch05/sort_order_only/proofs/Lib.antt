@@ -1,0 +1,16 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, at_set
+from Rattle.sort_order_only.crate.needs use sort-loop-i-preserved-goal, sort-returns-clause-sorted-goal
+
+pub ruleset default_tactic = (auto)
+
+pub sort-loop-i-preserved {𝓁} : sort-loop-i-preserved-goal {𝓁}
+sort-loop-i-preserved known j v before found =
+  grind (at_set known.loop-i.items known.loop-i.i j 0 found, known.loop-i.invariant j v)
+
+pub sort-returns-clause-sorted {𝓁} : sort-returns-clause-sorted-goal {𝓁}
+sort-returns-clause-sorted known i j a b le at_i at_j =
+  grind (at_bound known.args.items.new i at_i, known.loop-i.invariant i a)

@@ -1,0 +1,11 @@
+/// 인원이 0이면 None을 돌려준다.
+#[total]
+pub fn per_person(total: u32, people: u32) -> Option<u32>
+    ensures none { people ≡ 0 → result ≡ None }
+    ensures some { 0 < people → result ≡ Some (total / people) }
+{
+    if people == 0 {
+        return None;
+    }
+    Some(total / people)
+}

@@ -1,0 +1,5 @@
+/// 사전조건 없이 나눈다.
+#[total]
+pub fn per_person(total: u32, people: u32) -> u32 {
+    total / people
+}
