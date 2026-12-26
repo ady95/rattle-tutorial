@@ -5,3 +5,6 @@
 
 __pycache__/
 .hypothesis/
+
+# 책을 따라 하며 만드는 연습용 크레이트
+/work/

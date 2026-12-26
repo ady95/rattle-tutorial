@@ -1,2 +1,4 @@
-pytest
-hypothesis
+pytest==9.2.0
+hypothesis==6.179.0
+mypy==2.5.0
+ruff==0.17.8
