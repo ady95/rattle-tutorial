@@ -2,6 +2,10 @@
 
 위키독스 책 「AI 에이전트 시대의 Rattle 따라하기」의 예제 코드 저장소입니다.
 
+<a href="https://wikidocs.net/book/22694">
+  <img src="assets/book-cover.png" alt="「AI 에이전트 시대의 Rattle 따라하기」 책 표지" width="300">
+</a>
+
 - 책: [https://wikidocs.net/book/22694](https://wikidocs.net/book/22694)
 - 기준: [anthropics/rattle](https://github.com/anthropics/rattle) 커밋 `3237c14` (2026-12-17)
 
